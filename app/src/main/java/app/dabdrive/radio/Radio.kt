@@ -20,6 +20,10 @@ interface Radio {
     fun stopScan()
     fun setIdleRefresh(enabled: Boolean)
 
+    /** Whether the car's sound is muted right now. */
+    fun setMuted(muted: Boolean) {}
+    fun setMutedRefresh(enabled: Boolean) {}
+
     /** Favorites when the current station is one of them, otherwise every station. */
     fun skipList(): List<Station> {
         val s = state.value
