@@ -18,6 +18,7 @@ import io.github.jvspier.dabplay.engine.DabEngine
 import io.github.jvspier.dabplay.engine.EngineLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -63,6 +64,19 @@ class DabApp : Application() {
                     runCatching { pictures.save(key, slide) }
                         .onFailure { Log.w("DabApp", "saving a station picture failed", it) }
                 }
+            }
+        }
+        scope.launch {
+            settings.settings.map { it.refreshWhileMuted }.collect(radio::setMutedRefresh)
+        }
+        // Polled, because Android has no public broadcast for mute and volume changes.
+        val audio = getSystemService(AudioManager::class.java)
+        scope.launch {
+            while (true) {
+                radio.setMuted(
+                    audio.isStreamMute(AudioManager.STREAM_MUSIC) || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0,
+                )
+                delay(500)
             }
         }
         scope.launch {

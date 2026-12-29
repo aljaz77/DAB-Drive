@@ -125,6 +125,7 @@ private fun TopBar(state: RadioState, settings: UiSettings, tunerDescription: St
         val status = when (state.scanMode) {
             ScanMode.FULL -> "Scanning ${state.scanChannel.orEmpty()}…"
             ScanMode.IDLE -> "Refreshing list while paused (${state.scanChannel.orEmpty()})"
+            ScanMode.MUTED -> "Refreshing list while muted (${state.scanChannel.orEmpty()})"
             ScanMode.NONE -> state.status ?: tunerDescription
         }
         Text(status, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)

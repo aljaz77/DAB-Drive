@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ScanMode { NONE, FULL, IDLE }
+enum class ScanMode { NONE, FULL, IDLE, MUTED }
 
 data class RadioState(
     val stations: List<Station> = emptyList(),

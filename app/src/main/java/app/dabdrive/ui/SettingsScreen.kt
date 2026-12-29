@@ -78,6 +78,8 @@ fun SettingsScreen(
         Toggle("Keep screen on", s.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
         Toggle("Refresh station list while paused", s.refreshWhilePaused) { v -> update { it.copy(refreshWhilePaused = v) } }
 
+        Toggle("Refresh station list while muted", s.refreshWhileMuted) { v -> update { it.copy(refreshWhileMuted = v) } }
+
         Header("Hardware")
         Toggle("Demo stations, no stick (restart the app)", s.demoMode) { v -> update { it.copy(demoMode = v) } }
         TextButton(onClick = openUsb) { Text("Show connected USB devices") }

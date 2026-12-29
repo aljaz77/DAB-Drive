@@ -45,6 +45,7 @@ longer than the short pauses in a song or between songs.
 According to DABplay+'s notes on a DTR-100 stick, a full band scan takes about
 20 seconds, and going back to a station takes nearly 2 seconds to make sound.
 
-So the app refreshes the station list only while playback is paused. All stations
+So the app refreshes the station list only while playback is paused, or while the
+sound is muted (at most every 5 minutes; unmuting goes straight back to the station). All stations
 on the current frequency block (ensemble) arrive together, so a real driver can
 keep that block's list current while playing.
