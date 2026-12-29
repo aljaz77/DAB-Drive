@@ -2,8 +2,21 @@
 
 A DAB+ radio app for an Android car screen with a USB DAB+ stick.
 
-**Status: demo only.** The app runs with made-up stations and produces no sound.
-The driver for the USB stick is not written yet.
+**Status: not yet tried with a real stick.** It builds and its tests pass, but
+nothing has been run on a device. Needs Android 8 or newer.
+
+Supported sticks (the drivers come from
+[DABplay+](https://github.com/jvspier/dabplayplus), MIT, see
+`third_party/dabplay/`):
+
+| USB ID | Stick | State according to DABplay+ |
+|---|---|---|
+| 16c0:05dc | wRadio C100 family | tested (DTR-100) |
+| 1a86:5537 | Si4684 modules | untested |
+| 187f:0700, 0800, 0802 | Siano with firmware on board | untested |
+
+Plug the stick in and allow USB access; the first start scans the band. Without a
+stick, turn on "Demo stations" in Settings and restart the app (no sound).
 
 ## What works
 
@@ -11,6 +24,7 @@ The driver for the USB stick is not written yet.
 - UI settings: theme, accent color, text size, corners, panel position and size,
   button size, tile width, and which details are shown
 - Android Auto media integration (browse, play, next/previous, voice search)
+- DAB and DAB+ playback, radio text and station pictures
 - "Show connected USB devices" in Settings, to identify the stick
 
 ## Install
@@ -27,6 +41,9 @@ The stick has one receiver, and DAB is broadcast in real time: nothing arrives
 ahead of time. Buffering only delays playback, so whatever is on air while the
 receiver is tuned elsewhere is lost. A retune and resync is expected to take far
 longer than the short pauses in a song or between songs.
+
+According to DABplay+'s notes on a DTR-100 stick, a full band scan takes about
+20 seconds, and going back to a station takes nearly 2 seconds to make sound.
 
 So the app refreshes the station list only while playback is paused. All stations
 on the current frequency block (ensemble) arrive together, so a real driver can

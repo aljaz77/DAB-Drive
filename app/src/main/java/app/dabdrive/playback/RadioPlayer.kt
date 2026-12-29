@@ -6,17 +6,18 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
-import app.dabdrive.radio.RadioController
+import app.dabdrive.radio.Radio
 import app.dabdrive.tuner.Station
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
-fun Station.toMediaItem(radioText: String? = null): MediaItem = MediaItem.Builder()
+fun Station.toMediaItem(radioText: String? = null, artwork: ByteArray? = null): MediaItem = MediaItem.Builder()
     .setMediaId(key)
     .setMediaMetadata(
         MediaMetadata.Builder()
             .setTitle(name)
             .setArtist(radioText ?: ensemble)
+            .setArtworkData(artwork, artwork?.let { MediaMetadata.PICTURE_TYPE_OTHER })
             .setStation(name)
             .setIsPlayable(true)
             .setIsBrowsable(false)
@@ -27,7 +28,7 @@ fun Station.toMediaItem(radioText: String? = null): MediaItem = MediaItem.Builde
 
 /** Presents the radio as a media player, which is what Android Auto and steering wheel keys talk to. */
 @UnstableApi
-class RadioPlayer(private val radio: RadioController) : SimpleBasePlayer(Looper.getMainLooper()) {
+class RadioPlayer(private val radio: Radio) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     fun refresh() = invalidateState()
 
@@ -57,7 +58,11 @@ class RadioPlayer(private val radio: RadioController) : SimpleBasePlayer(Looper.
         if (list.isNotEmpty()) {
             val index = list.indexOfFirst { it.key == s.current?.key }.coerceAtLeast(0)
             val items = list.map {
-                val item = it.toMediaItem(if (it.key == s.current?.key) s.reception?.radioText else null)
+                val current = it.key == s.current?.key
+                val item = it.toMediaItem(
+                    radioText = if (current) s.reception?.radioText?.ifEmpty { null } else null,
+                    artwork = if (current) s.slide else null,
+                )
                 MediaItemData.Builder(it.key)
                     .setMediaItem(item)
                     .setMediaMetadata(item.mediaMetadata)

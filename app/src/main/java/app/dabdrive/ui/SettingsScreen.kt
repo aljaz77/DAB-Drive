@@ -75,8 +75,13 @@ fun SettingsScreen(
         Toggle("Refresh station list while paused", s.refreshWhilePaused) { v -> update { it.copy(refreshWhilePaused = v) } }
 
         Header("Hardware")
+        Toggle("Demo stations, no stick (restart the app)", s.demoMode) { v -> update { it.copy(demoMode = v) } }
         TextButton(onClick = openUsb) { Text("Show connected USB devices") }
         TextButton(onClick = { update { UiSettings() } }) { Text("Reset all settings") }
+        Text(
+            "USB drivers and DAB decoding come from DABplay+, © 2026 jvspier, MIT licence.",
+            Modifier.padding(top = 16.dp), fontSize = 12.sp,
+        )
     }
 }
 

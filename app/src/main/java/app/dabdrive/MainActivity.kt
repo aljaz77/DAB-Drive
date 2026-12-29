@@ -1,6 +1,7 @@
 package app.dabdrive
 
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as DabApp
+        if (savedInstanceState == null) app.usb?.connect(askPermission = true)
         setContent { DabDriveApp(app.radio, app.settings) }
 
         scope.launch {
@@ -36,6 +38,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null && app.settings.settings.value.autoPlay && !app.radio.state.value.playing) {
             app.radio.state.value.current?.let(app.radio::play)
         }
+    }
+
+    // Android sends this when the stick is plugged in while the app is already open.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        (application as DabApp).usb?.connect(askPermission = true)
     }
 
     override fun onStart() {

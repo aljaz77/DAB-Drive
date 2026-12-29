@@ -1,31 +1,71 @@
 package app.dabdrive
 
 import android.app.Application
+import android.media.AudioManager
+import android.util.Log
 import app.dabdrive.radio.PrefsStationStore
+import app.dabdrive.radio.Radio
 import app.dabdrive.radio.RadioController
+import app.dabdrive.radio.UsbRadio
 import app.dabdrive.radio.orderStations
 import app.dabdrive.settings.SettingsRepository
 import app.dabdrive.tuner.DemoTuner
+import io.github.jvspier.dabplay.audio.AudioPlayer
+import io.github.jvspier.dabplay.data.StationStore
+import io.github.jvspier.dabplay.engine.AudioFocus
+import io.github.jvspier.dabplay.engine.DabEngine
+import io.github.jvspier.dabplay.engine.EngineLog
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.io.File
+
+private object Logcat : EngineLog {
+    override fun i(tag: String, msg: String) { Log.i(tag, msg) }
+    override fun w(tag: String, msg: String, t: Throwable?) { Log.w(tag, msg, t) }
+    override fun e(tag: String, msg: String, t: Throwable?) { Log.e(tag, msg, t) }
+    override fun logcatOnly(tag: String, msg: String) { Log.d(tag, msg) }
+}
 
 class DabApp : Application() {
     private val scope = MainScope()
 
     lateinit var settings: SettingsRepository
         private set
-    lateinit var radio: RadioController
+    lateinit var radio: Radio
+        private set
+
+    /** Null in demo mode. */
+    var usb: UsbConnector? = null
         private set
 
     override fun onCreate() {
         super.onCreate()
         settings = SettingsRepository(getSharedPreferences("settings", MODE_PRIVATE))
-        // Demo stations are kept apart so they never mix with real ones later.
-        radio = RadioController(DemoTuner(), PrefsStationStore(getSharedPreferences("stations_demo", MODE_PRIVATE)), scope)
+        radio = if (settings.settings.value.demoMode) {
+            // Demo stations are kept apart so they never mix with real ones.
+            RadioController(DemoTuner(), PrefsStationStore(getSharedPreferences("stations_demo", MODE_PRIVATE)), scope)
+        } else {
+            usbRadio()
+        }
         radio.order = { state -> orderStations(state, settings.settings.value.sort, settings.settings.value.favoritesOnly) }
         scope.launch {
             settings.settings.map { it.refreshWhilePaused }.collect(radio::setIdleRefresh)
         }
+    }
+
+    private fun usbRadio(): Radio {
+        val store = StationStore(File(filesDir, "stations.json"), onError = { Log.e("DabApp", "saving stations failed", it) })
+        val engine = DabEngine(
+            store,
+            AudioFocus(getSystemService(AudioManager::class.java)),
+            newAudio = { AudioPlayer() },
+            events = Logcat,
+            resumeOnStart = { settings.settings.value.autoPlay },
+            usbThreadSetup = { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) },
+        )
+        val radio = UsbRadio(engine, store, getSharedPreferences("usb_radio", MODE_PRIVATE), scope)
+        usb = UsbConnector(this, engine).also { it.start() }
+        return radio
     }
 }

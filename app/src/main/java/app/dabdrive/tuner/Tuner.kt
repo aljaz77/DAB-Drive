@@ -25,10 +25,9 @@ data class Station(
     val name: String,
     val ensemble: String,
     val channel: String,
-) {
-    /** A service can be on several ensembles, so the channel is part of the identity. */
-    val key: String get() = "$channel:$serviceId"
-}
+    /** Identity for favorites; a real DAB service keeps it when it moves to another ensemble. */
+    val key: String = "$channel:$serviceId",
+)
 
 data class Reception(val signalPercent: Int, val radioText: String)
 

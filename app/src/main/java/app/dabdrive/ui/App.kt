@@ -12,13 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.dabdrive.radio.RadioController
+import app.dabdrive.radio.Radio
 import app.dabdrive.settings.SettingsRepository
 
 enum class Screen { RADIO, SETTINGS, USB }
 
 @Composable
-fun DabDriveApp(radio: RadioController, repository: SettingsRepository) {
+fun DabDriveApp(radio: Radio, repository: SettingsRepository) {
     val settings by repository.settings.collectAsState()
     val state by radio.state.collectAsState()
     var screen by rememberSaveable { mutableStateOf(Screen.RADIO) }
