@@ -49,3 +49,8 @@ So the app refreshes the station list only while playback is paused, or while th
 sound is muted (at most every 5 minutes; unmuting goes straight back to the station). All stations
 on the current frequency block (ensemble) arrive together, so a real driver can
 keep that block's list current while playing.
+
+## Licence
+
+MIT, see `LICENSE`. The code under `third_party/dabplay/` is © 2026 jvspier,
+also MIT, see the licence file there.
