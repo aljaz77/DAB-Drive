@@ -1,0 +1,121 @@
+package app.dabdrive.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.dabdrive.settings.Accent
+import app.dabdrive.settings.PanelPosition
+import app.dabdrive.settings.SortOrder
+import app.dabdrive.settings.StationView
+import app.dabdrive.settings.ThemeMode
+import app.dabdrive.settings.UiSettings
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsScreen(
+    s: UiSettings,
+    update: ((UiSettings) -> UiSettings) -> Unit,
+    openUsb: () -> Unit,
+    back: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = back, modifier = Modifier.heightIn(min = 56.dp)) { Text("← Back") }
+            Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Header("Look")
+        Choice("Theme", ThemeMode.entries, s.theme, { it.label }) { v -> update { it.copy(theme = v) } }
+        Choice("Accent color", Accent.entries, s.accent, { it.label }) { v -> update { it.copy(accent = v) } }
+        Range("Text size", s.textScalePercent, 80..160, "%") { v -> update { it.copy(textScalePercent = v) } }
+        Range("Corner roundness", s.cornerDp, 0..40, "") { v -> update { it.copy(cornerDp = v) } }
+
+        Header("Layout")
+        Choice("Now playing panel", PanelPosition.entries, s.panel, { it.label }) { v -> update { it.copy(panel = v) } }
+        Range("Panel size", s.panelSizePercent, 25..65, "%") { v -> update { it.copy(panelSizePercent = v) } }
+        Range("Button size", s.buttonSizeDp, 56..120, "") { v -> update { it.copy(buttonSizeDp = v) } }
+        Choice("Stations as", StationView.entries, s.view, { it.label }) { v -> update { it.copy(view = v) } }
+        Range("Grid tile width", s.tileWidthDp, 120..320, "") { v -> update { it.copy(tileWidthDp = v) } }
+        Choice("Sort by", SortOrder.entries, s.sort, { it.label }) { v -> update { it.copy(sort = v) } }
+        Toggle("Favorites only", s.favoritesOnly) { v -> update { it.copy(favoritesOnly = v) } }
+
+        Header("Show")
+        Toggle("Station logos", s.showLogo) { v -> update { it.copy(showLogo = v) } }
+        Toggle("Radio text", s.showRadioText) { v -> update { it.copy(showRadioText = v) } }
+        Toggle("Ensemble name", s.showEnsemble) { v -> update { it.copy(showEnsemble = v) } }
+        Toggle("Signal strength", s.showSignal) { v -> update { it.copy(showSignal = v) } }
+        Toggle("Clock", s.showClock) { v -> update { it.copy(showClock = v) } }
+
+        Header("Behaviour")
+        Toggle("Play last station on start", s.autoPlay) { v -> update { it.copy(autoPlay = v) } }
+        Toggle("Keep screen on", s.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
+        Toggle("Refresh station list while paused", s.refreshWhilePaused) { v -> update { it.copy(refreshWhilePaused = v) } }
+
+        Header("Hardware")
+        TextButton(onClick = openUsb) { Text("Show connected USB devices") }
+        TextButton(onClick = { update { UiSettings() } }) { Text("Reset all settings") }
+    }
+}
+
+@Composable
+private fun Header(text: String) =
+    Text(text, Modifier.padding(top = 16.dp, bottom = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, pick: (T) -> Unit) {
+    Column(Modifier.padding(vertical = 4.dp)) {
+        Text(title)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach {
+                FilterChip(selected = it == selected, onClick = { pick(it) }, label = { Text(label(it)) }, modifier = Modifier.heightIn(min = 56.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Range(title: String, value: Int, range: IntRange, unit: String, set: (Int) -> Unit) {
+    // Applied when the finger lifts, so the screen does not reflow under it.
+    var dragged by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(Modifier.padding(vertical = 4.dp)) {
+        Text("$title: ${dragged.roundToInt()}$unit")
+        Slider(
+            value = dragged,
+            onValueChange = { dragged = it },
+            onValueChangeFinished = { set(dragged.roundToInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+        )
+    }
+}
+
+@Composable
+private fun Toggle(title: String, checked: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = set)
+    }
+}
