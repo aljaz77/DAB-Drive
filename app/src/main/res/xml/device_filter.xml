@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- wRadio C100 family, 16c0:05dc -->
+    <usb-device vendor-id="5824" product-id="1500" />
+    <!-- Si4684 modules, 1a86:5537 -->
+    <usb-device vendor-id="6790" product-id="21815" />
+    <!-- Siano with firmware on board, 187f:0700, 0800, 0802 -->
+    <usb-device vendor-id="6271" product-id="1792" />
+    <usb-device vendor-id="6271" product-id="2048" />
+    <usb-device vendor-id="6271" product-id="2050" />
+</resources>

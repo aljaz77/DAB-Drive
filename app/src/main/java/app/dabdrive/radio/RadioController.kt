@@ -22,6 +22,10 @@ data class RadioState(
     val current: Station? = null,
     val playing: Boolean = false,
     val reception: Reception? = null,
+    /** A slideshow picture the station is sending (JPEG or PNG). */
+    val slide: ByteArray? = null,
+    /** What the receiver is doing or what is wrong, for the status line. */
+    val status: String? = null,
     val scanMode: ScanMode = ScanMode.NONE,
     val scanChannel: String? = null,
 )
@@ -37,14 +41,13 @@ class RadioController(
     private val channels: List<Channel> = BandIII.channels,
     private val idleDelayMs: Long = 10_000,
     private val idleIntervalMs: Long = 5 * 60_000,
-) {
-    /** The user's chosen station order; set by the app. */
-    var order: (RadioState) -> List<Station> = { s -> s.stations.sortedBy { it.name.lowercase() } }
+) : Radio {
+    override var order: (RadioState) -> List<Station> = { s -> s.stations.sortedBy { it.name.lowercase() } }
 
-    val tunerDescription: String get() = tuner.description
+    override val tunerDescription: String get() = tuner.description
 
     private val _state: MutableStateFlow<RadioState>
-    val state: StateFlow<RadioState>
+    override val state: StateFlow<RadioState>
 
     private var job: Job? = null
     private var idleRefresh = false
@@ -61,14 +64,14 @@ class RadioController(
         state = _state.asStateFlow()
     }
 
-    fun setIdleRefresh(enabled: Boolean) {
+    override fun setIdleRefresh(enabled: Boolean) {
         if (idleRefresh == enabled) return
         idleRefresh = enabled
         val s = _state.value
         if (!s.playing && s.scanMode != ScanMode.FULL) goIdle()
     }
 
-    fun play(station: Station? = _state.value.current ?: skipList().firstOrNull()) {
+    override fun play(station: Station?) {
         if (station == null) return
         job?.cancel()
         _state.update {
@@ -80,32 +83,12 @@ class RadioController(
         }
     }
 
-    fun pause() {
+    override fun pause() {
         if (!_state.value.playing) return
         goIdle()
     }
 
-    fun togglePlay() = if (_state.value.playing) pause() else play()
-
-    /** Moves [delta] places through [list], wrapping around. */
-    fun skip(delta: Int, list: List<Station> = skipList()) {
-        if (list.isEmpty()) return
-        val current = _state.value.current
-        var index = list.indexOfFirst { it.key == current?.key }
-        // With nothing chosen the car screen shows the first entry. A station hidden from the
-        // list sits before it, so "next" goes to the first entry and "previous" to the last.
-        if (current == null || (index < 0 && delta < 0)) index = 0
-        play(list[Math.floorMod(index + delta, list.size)])
-    }
-
-    /** Favorites when the current station is one of them, otherwise every station. */
-    fun skipList(): List<Station> {
-        val s = _state.value
-        val all = order(s)
-        return if (s.current?.key in s.favorites) all.filter { it.key in s.favorites } else all
-    }
-
-    fun toggleFavorite(station: Station) {
+    override fun toggleFavorite(station: Station) {
         _state.update {
             val favorites = if (station.key in it.favorites) it.favorites - station.key else it.favorites + station.key
             it.copy(favorites = favorites)
@@ -114,7 +97,7 @@ class RadioController(
     }
 
     /** Scans the whole band. Interrupts playback, because there is only one tuner. */
-    fun fullScan() {
+    override fun fullScan() {
         job?.cancel()
         _state.update { it.copy(playing = false, reception = null, scanMode = ScanMode.FULL) }
         job = scope.launch {
@@ -124,7 +107,7 @@ class RadioController(
         }
     }
 
-    fun stopScan() {
+    override fun stopScan() {
         if (_state.value.scanMode != ScanMode.NONE) goIdle()
     }
 

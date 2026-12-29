@@ -1,6 +1,10 @@
 package app.dabdrive.ui
 
+import android.graphics.BitmapFactory
 import android.text.format.DateFormat
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -113,7 +117,7 @@ private fun TopBar(state: RadioState, settings: UiSettings, tunerDescription: St
         val status = when (state.scanMode) {
             ScanMode.FULL -> "Scanning ${state.scanChannel.orEmpty()}…"
             ScanMode.IDLE -> "Refreshing list while paused (${state.scanChannel.orEmpty()})"
-            ScanMode.NONE -> tunerDescription
+            ScanMode.NONE -> state.status ?: tunerDescription
         }
         Text(status, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
         if (settings.showClock) Clock()
@@ -153,6 +157,17 @@ private fun Logo(station: Station, settings: UiSettings, size: Int) {
     }
 }
 
+/** The picture the station is sending, if any; otherwise its initials. */
+@Composable
+private fun Artwork(station: Station, slide: ByteArray?, settings: UiSettings, size: Int) {
+    val picture = remember(slide) { slide?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    if (picture == null) {
+        Logo(station, settings, size)
+    } else {
+        Image(picture, "Station picture", Modifier.size(size.dp).clip(RoundedCornerShape(settings.cornerDp.dp)), contentScale = ContentScale.Fit)
+    }
+}
+
 @Composable
 private fun NowPlaying(state: RadioState, settings: UiSettings, actions: RadioActions, modifier: Modifier) {
     BoxWithConstraints(modifier) {
@@ -169,7 +184,7 @@ private fun NowPlaying(state: RadioState, settings: UiSettings, actions: RadioAc
             val station = state.current ?: return@Column
             if (settings.showLogo) {
                 Spacer(Modifier.height(12.dp))
-                Logo(station, settings, 128)
+                Artwork(station, state.slide, settings, 128)
             }
             FavoriteButton(station, state, actions)
         }
@@ -193,7 +208,7 @@ private fun NowPlayingBar(
             Spacer(Modifier.width(16.dp))
             val station = state.current
             if (!compact && settings.showLogo && station != null) {
-                Logo(station, settings, logo.value.toInt())
+                Artwork(station, state.slide, settings, logo.value.toInt())
                 Spacer(Modifier.width(16.dp))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
