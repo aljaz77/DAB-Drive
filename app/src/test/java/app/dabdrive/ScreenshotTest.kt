@@ -75,6 +75,22 @@ class ScreenshotTest {
     fun hiddenPanel() = shoot("hidden", UiSettings(panel = PanelPosition.HIDDEN, showClock = false))
 
     @Test
+    fun bigPictures() {
+        val slide = java.io.ByteArrayOutputStream().also { out ->
+            val bitmap = android.graphics.Bitmap.createBitmap(320, 240, android.graphics.Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(android.graphics.Color.rgb(200, 60, 60))
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }.toByteArray()
+        val settings = UiSettings(panelSizePercent = 50, pictureSizeDp = 400, listPictureSizeDp = 80, showClock = false)
+        compose.setContent {
+            DabTheme(settings) {
+                Surface { RadioScreen(state, settings, "Demo", RadioActions(), mapOf(stations[2].key to slide, stations[0].key to slide)) }
+            }
+        }
+        compose.onRoot().captureRoboImage("build/screenshots/pictures.png")
+    }
+
+    @Test
     fun settingsScreen() {
         compose.setContent {
             DabTheme(UiSettings()) { Surface { SettingsScreen(UiSettings(), {}, {}, {}) } }

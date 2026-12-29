@@ -32,6 +32,9 @@ data class UiSettings(
     val buttonSizeDp: Int = 72,
     val cornerDp: Int = 16,
     val showLogo: Boolean = true,
+    val pictureSizeDp: Int = 160,
+    val listPictures: Boolean = true,
+    val listPictureSizeDp: Int = 56,
     val showRadioText: Boolean = true,
     val showEnsemble: Boolean = true,
     val showSignal: Boolean = true,
@@ -62,6 +65,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
             .putInt("buttonSize", s.buttonSizeDp)
             .putInt("corner", s.cornerDp)
             .putBoolean("showLogo", s.showLogo)
+            .putInt("pictureSize", s.pictureSizeDp)
+            .putBoolean("listPictures", s.listPictures)
+            .putInt("listPictureSize", s.listPictureSizeDp)
             .putBoolean("showRadioText", s.showRadioText)
             .putBoolean("showEnsemble", s.showEnsemble)
             .putBoolean("showSignal", s.showSignal)
@@ -91,6 +97,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
             buttonSizeDp = prefs.getInt("buttonSize", d.buttonSizeDp),
             cornerDp = prefs.getInt("corner", d.cornerDp),
             showLogo = prefs.getBoolean("showLogo", d.showLogo),
+            pictureSizeDp = prefs.getInt("pictureSize", d.pictureSizeDp),
+            listPictures = prefs.getBoolean("listPictures", d.listPictures),
+            listPictureSizeDp = prefs.getInt("listPictureSize", d.listPictureSizeDp),
             showRadioText = prefs.getBoolean("showRadioText", d.showRadioText),
             showEnsemble = prefs.getBoolean("showEnsemble", d.showEnsemble),
             showSignal = prefs.getBoolean("showSignal", d.showSignal),

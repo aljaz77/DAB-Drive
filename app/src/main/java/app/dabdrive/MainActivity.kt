@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as DabApp
         if (savedInstanceState == null) app.usb?.connect(askPermission = true)
-        setContent { DabDriveApp(app.radio, app.settings) }
+        setContent { DabDriveApp(app.radio, app.settings, app.pictures) }
 
         scope.launch {
             app.settings.settings.map { it.keepScreenOn }.collect { on ->

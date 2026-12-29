@@ -3,6 +3,7 @@ package app.dabdrive
 import android.app.Application
 import android.media.AudioManager
 import android.util.Log
+import app.dabdrive.radio.PictureStore
 import app.dabdrive.radio.PrefsStationStore
 import app.dabdrive.radio.Radio
 import app.dabdrive.radio.RadioController
@@ -15,6 +16,7 @@ import io.github.jvspier.dabplay.data.StationStore
 import io.github.jvspier.dabplay.engine.AudioFocus
 import io.github.jvspier.dabplay.engine.DabEngine
 import io.github.jvspier.dabplay.engine.EngineLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -35,6 +37,9 @@ class DabApp : Application() {
     lateinit var radio: Radio
         private set
 
+    lateinit var pictures: PictureStore
+        private set
+
     /** Null in demo mode. */
     var usb: UsbConnector? = null
         private set
@@ -49,6 +54,17 @@ class DabApp : Application() {
             usbRadio()
         }
         radio.order = { state -> orderStations(state, settings.settings.value.sort, settings.settings.value.favoritesOnly) }
+        pictures = PictureStore(File(filesDir, "pictures"))
+        scope.launch(Dispatchers.IO) {
+            radio.state.collect { s ->
+                val key = s.current?.key
+                val slide = s.slide
+                if (key != null && slide != null) {
+                    runCatching { pictures.save(key, slide) }
+                        .onFailure { Log.w("DabApp", "saving a station picture failed", it) }
+                }
+            }
+        }
         scope.launch {
             settings.settings.map { it.refreshWhilePaused }.collect(radio::setIdleRefresh)
         }
