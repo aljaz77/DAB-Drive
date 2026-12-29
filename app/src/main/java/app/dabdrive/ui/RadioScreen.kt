@@ -76,7 +76,15 @@ class RadioActions(
 )
 
 @Composable
-fun RadioScreen(state: RadioState, settings: UiSettings, tunerDescription: String, actions: RadioActions) {
+fun RadioScreen(
+    state: RadioState,
+    settings: UiSettings,
+    tunerDescription: String,
+    actions: RadioActions,
+    pictures: Map<String, ByteArray> = emptyMap(),
+) {
+    // What the station is sending now, or else the last picture it sent.
+    val current = state.slide ?: state.current?.let { pictures[it.key] }
     Column(Modifier.fillMaxSize()) {
         TopBar(state, settings, tunerDescription, actions)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -87,24 +95,24 @@ fun RadioScreen(state: RadioState, settings: UiSettings, tunerDescription: Strin
             val band = Modifier.height(panelHeight).fillMaxWidth()
             when (settings.panel) {
                 PanelPosition.LEFT -> Row {
-                    NowPlaying(state, settings, actions, side)
-                    Stations(state, settings, actions, Modifier.weight(1f).fillMaxHeight())
+                    NowPlaying(state, settings, actions, side, current)
+                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxHeight())
                 }
                 PanelPosition.RIGHT -> Row {
-                    Stations(state, settings, actions, Modifier.weight(1f).fillMaxHeight())
-                    NowPlaying(state, settings, actions, side)
+                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxHeight())
+                    NowPlaying(state, settings, actions, side, current)
                 }
                 PanelPosition.TOP -> Column {
-                    NowPlayingBar(state, settings, actions, band, compact = false)
-                    Stations(state, settings, actions, Modifier.weight(1f).fillMaxWidth())
+                    NowPlayingBar(state, settings, actions, band, current, compact = false)
+                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxWidth())
                 }
                 PanelPosition.BOTTOM -> Column {
-                    Stations(state, settings, actions, Modifier.weight(1f).fillMaxWidth())
-                    NowPlayingBar(state, settings, actions, band, compact = false)
+                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxWidth())
+                    NowPlayingBar(state, settings, actions, band, current, compact = false)
                 }
                 PanelPosition.HIDDEN -> Column {
-                    Stations(state, settings, actions, Modifier.weight(1f).fillMaxWidth())
-                    NowPlayingBar(state, settings, actions, Modifier.height(88.dp).fillMaxWidth(), compact = true)
+                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxWidth())
+                    NowPlayingBar(state, settings, actions, Modifier.height(88.dp).fillMaxWidth(), current, compact = true)
                 }
             }
         }
@@ -157,20 +165,34 @@ private fun Logo(station: Station, settings: UiSettings, size: Int) {
     }
 }
 
-/** The picture the station is sending, if any; otherwise its initials. */
+/** The station's picture, if there is one; otherwise its initials. Never wider or taller than [size]. */
 @Composable
-private fun Artwork(station: Station, slide: ByteArray?, settings: UiSettings, size: Int) {
-    val picture = remember(slide) { slide?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+private fun Artwork(station: Station, bytes: ByteArray?, settings: UiSettings, size: Dp) {
+    val picture = remember(bytes) { bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     if (picture == null) {
-        Logo(station, settings, size)
+        Logo(station, settings, size.value.toInt())
     } else {
-        Image(picture, "Station picture", Modifier.size(size.dp).clip(RoundedCornerShape(settings.cornerDp.dp)), contentScale = ContentScale.Fit)
+        // Station pictures are usually wider than tall, so the box follows the picture's shape.
+        val ratio = picture.width.toFloat() / picture.height
+        val width = if (ratio >= 1f) size else size * ratio
+        Image(
+            picture, "Station picture",
+            Modifier.size(width, width / ratio).clip(RoundedCornerShape(settings.cornerDp.dp)),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 
 @Composable
-private fun NowPlaying(state: RadioState, settings: UiSettings, actions: RadioActions, modifier: Modifier) {
+private fun NowPlaying(
+    state: RadioState,
+    settings: UiSettings,
+    actions: RadioActions,
+    modifier: Modifier,
+    picture: ByteArray?,
+) {
     BoxWithConstraints(modifier) {
+        val pictureWidth = minOf(settings.pictureSizeDp.dp, maxWidth - 24.dp)
         // Never let the three buttons outgrow the panel.
         val button = minOf(settings.buttonSizeDp.dp, (maxWidth - 48.dp) / 3, maxHeight - 16.dp)
         Column(
@@ -182,11 +204,9 @@ private fun NowPlaying(state: RadioState, settings: UiSettings, actions: RadioAc
             Spacer(Modifier.height(12.dp))
             StationInfo(state, settings, TextAlign.Center, Alignment.CenterHorizontally)
             val station = state.current ?: return@Column
-            if (settings.showLogo) {
-                Spacer(Modifier.height(12.dp))
-                Artwork(station, state.slide, settings, 128)
-            }
+            // Above the picture, so that a big picture never pushes it off the screen.
             FavoriteButton(station, state, actions)
+            if (settings.showLogo) Artwork(station, picture, settings, pictureWidth)
         }
     }
 }
@@ -198,17 +218,18 @@ private fun NowPlayingBar(
     settings: UiSettings,
     actions: RadioActions,
     modifier: Modifier,
+    picture: ByteArray?,
     compact: Boolean,
 ) {
     BoxWithConstraints(modifier) {
         val button = minOf(settings.buttonSizeDp.dp, maxWidth / 8, if (compact) 120.dp else maxHeight - 16.dp)
-        val logo = minOf(128.dp, maxHeight - 16.dp)
+        val logo = minOf(settings.pictureSizeDp.dp, maxHeight - 16.dp, maxWidth / 4)
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Controls(state, settings, actions, button)
             Spacer(Modifier.width(16.dp))
             val station = state.current
             if (!compact && settings.showLogo && station != null) {
-                Artwork(station, state.slide, settings, logo.value.toInt())
+                Artwork(station, picture, settings, logo)
                 Spacer(Modifier.width(16.dp))
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -284,7 +305,13 @@ private fun Control(icon: Int, label: String, settings: UiSettings, size: Dp, on
 }
 
 @Composable
-private fun Stations(state: RadioState, settings: UiSettings, actions: RadioActions, modifier: Modifier) {
+private fun Stations(
+    state: RadioState,
+    settings: UiSettings,
+    actions: RadioActions,
+    pictures: Map<String, ByteArray>,
+    modifier: Modifier,
+) {
     val stations = remember(state.stations, state.favorites, settings.sort, settings.favoritesOnly) {
         orderStations(state, settings.sort, settings.favoritesOnly)
     }
@@ -305,17 +332,23 @@ private fun Stations(state: RadioState, settings: UiSettings, actions: RadioActi
             GridCells.Adaptive(settings.tileWidthDp.dp), modifier,
             contentPadding = padding, verticalArrangement = spacing, horizontalArrangement = spacing,
         ) {
-            items(stations, key = { it.key }) { StationItem(it, state, settings, actions) }
+            items(stations, key = { it.key }) { StationItem(it, state, settings, actions, pictures[it.key]) }
         }
         StationView.LIST -> LazyColumn(modifier, contentPadding = padding, verticalArrangement = spacing) {
-            items(stations, key = { it.key }) { StationItem(it, state, settings, actions) }
+            items(stations, key = { it.key }) { StationItem(it, state, settings, actions, pictures[it.key]) }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun StationItem(station: Station, state: RadioState, settings: UiSettings, actions: RadioActions) {
+private fun StationItem(
+    station: Station,
+    state: RadioState,
+    settings: UiSettings,
+    actions: RadioActions,
+    picture: ByteArray?,
+) {
     val selected = station.key == state.current?.key
     Surface(
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
@@ -327,8 +360,8 @@ private fun StationItem(station: Station, state: RadioState, settings: UiSetting
         ),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (settings.showLogo) {
-                Logo(station, settings, 48)
+            if (settings.listPictures) {
+                Artwork(station, picture, settings, settings.listPictureSizeDp.dp)
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {

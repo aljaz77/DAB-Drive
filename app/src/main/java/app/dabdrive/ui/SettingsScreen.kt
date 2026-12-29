@@ -63,7 +63,11 @@ fun SettingsScreen(
         Toggle("Favorites only", s.favoritesOnly) { v -> update { it.copy(favoritesOnly = v) } }
 
         Header("Show")
-        Toggle("Station logos", s.showLogo) { v -> update { it.copy(showLogo = v) } }
+        Toggle("Picture of the playing station", s.showLogo) { v -> update { it.copy(showLogo = v) } }
+        Range("Its size", s.pictureSizeDp, 80..480, "") { v -> update { it.copy(pictureSizeDp = v) } }
+        Toggle("Pictures in the station list", s.listPictures) { v -> update { it.copy(listPictures = v) } }
+        Range("Their size", s.listPictureSizeDp, 40..160, "") { v -> update { it.copy(listPictureSizeDp = v) } }
+        Text("A station's picture appears after you have listened to it, if it sends one.", fontSize = 12.sp)
         Toggle("Radio text", s.showRadioText) { v -> update { it.copy(showRadioText = v) } }
         Toggle("Ensemble name", s.showEnsemble) { v -> update { it.copy(showEnsemble = v) } }
         Toggle("Signal strength", s.showSignal) { v -> update { it.copy(showSignal = v) } }
