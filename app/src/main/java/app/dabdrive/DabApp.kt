@@ -94,7 +94,7 @@ class DabApp : Application() {
         val engine = DabEngine(
             store,
             AudioFocus(getSystemService(AudioManager::class.java)),
-            newAudio = { AudioPlayer() },
+            newAudio = { AudioPlayer(volume = { settings.settings.value.radioVolumePercent / 100f }) },
             events = Logcat,
             resumeOnStart = { settings.settings.value.autoPlay },
             usbThreadSetup = { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) },

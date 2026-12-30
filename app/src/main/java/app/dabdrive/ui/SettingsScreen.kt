@@ -86,6 +86,10 @@ fun SettingsScreen(
 
         Toggle("Refresh station list while muted", s.refreshWhileMuted) { v -> update { it.copy(refreshWhileMuted = v) } }
 
+        Header("Sound")
+        Range("Radio volume", s.radioVolumePercent, 10..200, "%") { v -> update { it.copy(radioVolumePercent = v) } }
+        Text("Compared with other apps. The car's volume still turns everything up or down.", fontSize = 12.sp)
+
         Header("Over other apps")
         Toggle("Show the radio on next / previous", s.overlay) { v -> update { it.copy(overlay = v) } }
         OverlayPermission()

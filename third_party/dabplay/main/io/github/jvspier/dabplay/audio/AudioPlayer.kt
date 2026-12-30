@@ -25,7 +25,11 @@ import java.util.concurrent.ArrayBlockingQueue
  * [events]: where its messages go (decoder, track format, underruns, errors); the app's diagnostics log, which also
  * writes them to logcat. Without one, logcat directly.
  */
-class AudioPlayer(private val events: (String) -> Unit = { Log.i(TAG, it) }) : AudioOut {
+class AudioPlayer(
+    private val events: (String) -> Unit = { Log.i(TAG, it) },
+    /** The listener's own radio volume, 0..2: above 1 the samples are boosted. Read on the audio thread. */
+    private val volume: () -> Float = { 1f },
+) : AudioOut {
     private sealed interface Item
     private class Au(val asc: ByteArray, val data: ByteArray, val rate: Int) : Item
     private class Mp2(val frame: ByteArray) : Item
@@ -214,24 +218,31 @@ class AudioPlayer(private val events: (String) -> Unit = { Log.i(TAG, it) }) : A
 
         private fun write(n: Int) {
             val t = beforeWrite() ?: return
+            boost(pcm, n, volume())
             t.write(pcm, 0, n)                               // blocking: paces this thread in real time
             afterWrite(t, n)
         }
 
         private fun writeShorts(n: Int) {
             val t = beforeWrite() ?: return
+            boost(shorts, n, volume())
             t.write(shorts, 0, n)
             afterWrite(t, n * 2)
         }
 
         private var level = 1f
+        private var applied = 1f
 
         private fun beforeWrite(): AudioTrack? {
             val t = ownTrack ?: return null
             val target = targetLevel
             if (level != target) {
                 level = if (level < target) minOf(target, level + LEVEL_STEP) else maxOf(target, level - LEVEL_STEP)
-                t.setVolume(level)
+            }
+            val out = level * volume().coerceIn(0f, 1f)
+            if (out != applied) {
+                applied = out
+                t.setVolume(out)
             }
             if (t.playState == AudioTrack.PLAYSTATE_PLAYING && t.underrunCount != underruns) {
                 underruns = t.underrunCount
@@ -266,7 +277,10 @@ class AudioPlayer(private val events: (String) -> Unit = { Log.i(TAG, it) }) : A
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
                 .setBufferSizeInBytes(maxOf(min * 4, bytesPerSec * BUFFER_MS / 1000))
                 .setTransferMode(AudioTrack.MODE_STREAM)
-                .build().also { it.setVolume(level); ownTrack = it }
+                .build().also {
+                    applied = level * volume().coerceIn(0f, 1f)
+                    it.setVolume(applied); ownTrack = it
+                }
             events("AudioTrack $rate Hz, $channels ch, pre-roll $PREROLL_MS ms")
         }
 
