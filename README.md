@@ -24,6 +24,8 @@ stick, turn on "Demo stations" in Settings and restart the app (no sound).
 - UI settings: theme, accent color, text size, corners, panel position and size,
   button size, tile width, and which details are shown
 - Android Auto media integration (browse, play, next/previous, voice search)
+- On next/previous from another app, the radio screen appears on top for a few
+  seconds (needs "display over other apps")
 - DAB and DAB+ playback, radio text and station pictures
 - "Show connected USB devices" in Settings, to identify the stick
 

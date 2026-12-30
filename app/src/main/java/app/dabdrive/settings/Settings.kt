@@ -46,6 +46,9 @@ data class UiSettings(
     val refreshWhilePaused: Boolean = true,
     val refreshWhileMuted: Boolean = true,
     val demoMode: Boolean = false,
+    val overlay: Boolean = true,
+    val overlaySeconds: Int = 5,
+    val overlaySizePercent: Int = 100,
 )
 
 class SettingsRepository(private val prefs: SharedPreferences) {
@@ -80,6 +83,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
             .putBoolean("refreshWhilePaused", s.refreshWhilePaused)
             .putBoolean("refreshWhileMuted", s.refreshWhileMuted)
             .putBoolean("demoMode", s.demoMode)
+            .putBoolean("overlay", s.overlay)
+            .putInt("overlaySeconds", s.overlaySeconds)
+            .putInt("overlaySize", s.overlaySizePercent)
             .apply()
     }
 
@@ -113,6 +119,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
             refreshWhilePaused = prefs.getBoolean("refreshWhilePaused", d.refreshWhilePaused),
             refreshWhileMuted = prefs.getBoolean("refreshWhileMuted", d.refreshWhileMuted),
             demoMode = prefs.getBoolean("demoMode", d.demoMode),
+            overlay = prefs.getBoolean("overlay", d.overlay),
+            overlaySeconds = prefs.getInt("overlaySeconds", d.overlaySeconds),
+            overlaySizePercent = prefs.getInt("overlaySize", d.overlaySizePercent),
         )
     }
 }

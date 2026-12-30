@@ -3,6 +3,7 @@ package app.dabdrive
 import android.app.Application
 import android.media.AudioManager
 import android.util.Log
+import app.dabdrive.overlay.StationOverlay
 import app.dabdrive.radio.PictureStore
 import app.dabdrive.radio.PrefsStationStore
 import app.dabdrive.radio.Radio
@@ -41,6 +42,9 @@ class DabApp : Application() {
     lateinit var pictures: PictureStore
         private set
 
+    lateinit var overlay: StationOverlay
+        private set
+
     /** Null in demo mode. */
     var usb: UsbConnector? = null
         private set
@@ -56,6 +60,7 @@ class DabApp : Application() {
         }
         radio.order = { state -> orderStations(state, settings.settings.value.sort, settings.settings.value.favoritesOnly) }
         pictures = PictureStore(File(filesDir, "pictures"))
+        overlay = StationOverlay(this, radio, settings, pictures)
         scope.launch(Dispatchers.IO) {
             radio.state.collect { s ->
                 val key = s.current?.key

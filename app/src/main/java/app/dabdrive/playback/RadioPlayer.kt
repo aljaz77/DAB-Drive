@@ -28,7 +28,11 @@ fun Station.toMediaItem(radioText: String? = null, artwork: ByteArray? = null): 
 
 /** Presents the radio as a media player, which is what Android Auto and steering wheel keys talk to. */
 @UnstableApi
-class RadioPlayer(private val radio: Radio) : SimpleBasePlayer(Looper.getMainLooper()) {
+class RadioPlayer(
+    private val radio: Radio,
+    /** Called after next or previous, wherever it came from. */
+    private val onStep: () -> Unit = {},
+) : SimpleBasePlayer(Looper.getMainLooper()) {
 
     fun refresh() = invalidateState()
 
@@ -101,8 +105,14 @@ class RadioPlayer(private val radio: Radio) : SimpleBasePlayer(Looper.getMainLoo
 
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         when (seekCommand) {
-            Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> radio.skip(1)
-            Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> radio.skip(-1)
+            Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> {
+                radio.skip(1)
+                onStep()
+            }
+            Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> {
+                radio.skip(-1)
+                onStep()
+            }
             Player.COMMAND_SEEK_TO_MEDIA_ITEM -> playlist().getOrNull(mediaItemIndex)?.let(radio::play)
         }
         return Futures.immediateVoidFuture()

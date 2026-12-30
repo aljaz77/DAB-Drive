@@ -38,7 +38,7 @@ class RadioService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = RadioPlayer(radio)
+        val player = RadioPlayer(radio) { (application as DabApp).overlay.stationStepped() }
         val openApp = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )

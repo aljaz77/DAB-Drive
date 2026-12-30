@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -82,6 +85,8 @@ fun RadioScreen(
     tunerDescription: String,
     actions: RadioActions,
     pictures: Map<String, ByteArray> = emptyMap(),
+    /** Keeps the current station scrolled into view. */
+    followCurrent: Boolean = false,
 ) {
     // What the station is sending now, or else the last picture it sent.
     val current = state.slide ?: state.current?.let { pictures[it.key] }
@@ -96,22 +101,22 @@ fun RadioScreen(
             when (settings.panel) {
                 PanelPosition.LEFT -> Row {
                     NowPlaying(state, settings, actions, side, current)
-                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxHeight())
+                    Stations(state, settings, actions, pictures, followCurrent, Modifier.weight(1f).fillMaxHeight())
                 }
                 PanelPosition.RIGHT -> Row {
-                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxHeight())
+                    Stations(state, settings, actions, pictures, followCurrent, Modifier.weight(1f).fillMaxHeight())
                     NowPlaying(state, settings, actions, side, current)
                 }
                 PanelPosition.TOP -> Column {
                     NowPlayingBar(state, settings, actions, band, current, compact = false)
-                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxWidth())
+                    Stations(state, settings, actions, pictures, followCurrent, Modifier.weight(1f).fillMaxWidth())
                 }
                 PanelPosition.BOTTOM -> Column {
-                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxWidth())
+                    Stations(state, settings, actions, pictures, followCurrent, Modifier.weight(1f).fillMaxWidth())
                     NowPlayingBar(state, settings, actions, band, current, compact = false)
                 }
                 PanelPosition.HIDDEN -> Column {
-                    Stations(state, settings, actions, pictures, Modifier.weight(1f).fillMaxWidth())
+                    Stations(state, settings, actions, pictures, followCurrent, Modifier.weight(1f).fillMaxWidth())
                     NowPlayingBar(state, settings, actions, Modifier.height(88.dp).fillMaxWidth(), current, compact = true)
                 }
             }
@@ -311,6 +316,7 @@ private fun Stations(
     settings: UiSettings,
     actions: RadioActions,
     pictures: Map<String, ByteArray>,
+    followCurrent: Boolean,
     modifier: Modifier,
 ) {
     val stations = remember(state.stations, state.favorites, settings.sort, settings.favoritesOnly) {
@@ -326,16 +332,25 @@ private fun Stations(
         }
         return
     }
+    val grid = rememberLazyGridState()
+    val list = rememberLazyListState()
+    if (followCurrent) {
+        val index = stations.indexOfFirst { it.key == state.current?.key }
+        LaunchedEffect(index, settings.view) {
+            if (index < 0) return@LaunchedEffect
+            if (settings.view == StationView.GRID) grid.scrollToItem(index) else list.scrollToItem(index)
+        }
+    }
     val spacing = Arrangement.spacedBy(8.dp)
     val padding = PaddingValues(8.dp)
     when (settings.view) {
         StationView.GRID -> LazyVerticalGrid(
-            GridCells.Adaptive(settings.tileWidthDp.dp), modifier,
+            GridCells.Adaptive(settings.tileWidthDp.dp), modifier, state = grid,
             contentPadding = padding, verticalArrangement = spacing, horizontalArrangement = spacing,
         ) {
             items(stations, key = { it.key }) { StationItem(it, state, settings, actions, pictures[it.key]) }
         }
-        StationView.LIST -> LazyColumn(modifier, contentPadding = padding, verticalArrangement = spacing) {
+        StationView.LIST -> LazyColumn(modifier, state = list, contentPadding = padding, verticalArrangement = spacing) {
             items(stations, key = { it.key }) { StationItem(it, state, settings, actions, pictures[it.key]) }
         }
     }

@@ -1,5 +1,11 @@
 package app.dabdrive.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings as AndroidSettings
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -80,6 +86,12 @@ fun SettingsScreen(
 
         Toggle("Refresh station list while muted", s.refreshWhileMuted) { v -> update { it.copy(refreshWhileMuted = v) } }
 
+        Header("Over other apps")
+        Toggle("Show the radio on next / previous", s.overlay) { v -> update { it.copy(overlay = v) } }
+        OverlayPermission()
+        Range("Stays for", s.overlaySeconds, 2..15, " s") { v -> update { it.copy(overlaySeconds = v) } }
+        Range("Screen covered", s.overlaySizePercent, 50..100, "%") { v -> update { it.copy(overlaySizePercent = v) } }
+
         Header("Hardware")
         Toggle("Demo stations, no stick (restart the app)", s.demoMode) { v -> update { it.copy(demoMode = v) } }
         TextButton(onClick = openUsb) { Text("Show connected USB devices") }
@@ -89,6 +101,30 @@ fun SettingsScreen(
             Modifier.padding(top = 16.dp), fontSize = 12.sp,
         )
     }
+}
+
+/** Android only draws over other apps once the user has allowed it on a system screen. */
+@Composable
+private fun OverlayPermission() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(AndroidSettings.canDrawOverlays(context)) }
+    var failed by remember { mutableStateOf(false) }
+    // Looked up again on return from the system screen.
+    LifecycleResumeEffect(Unit) {
+        allowed = AndroidSettings.canDrawOverlays(context)
+        onPauseOrDispose {}
+    }
+    if (allowed) return
+    TextButton(
+        onClick = {
+            val screen = Intent(AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            val own = Uri.fromParts("package", context.packageName, null)
+            failed = listOf(Intent(screen).setData(own), screen)
+                .none { runCatching { context.startActivity(it) }.isSuccess }
+        },
+        modifier = Modifier.heightIn(min = 56.dp),
+    ) { Text("Needed first: allow display over other apps") }
+    if (failed) Text("This system has no screen for that permission.", fontSize = 12.sp)
 }
 
 @Composable

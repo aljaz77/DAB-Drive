@@ -48,12 +48,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as DabApp).overlay.appVisible = true
         // Connecting starts the media service, so playback keeps going in the background.
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, RadioService::class.java)))
             .buildAsync()
     }
 
     override fun onStop() {
+        (application as DabApp).overlay.appVisible = false
         controller?.let(MediaController::releaseFuture)
         controller = null
         super.onStop()
