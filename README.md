@@ -53,6 +53,13 @@ sound is muted (at most every 5 minutes; unmuting goes straight back to the stat
 on the current frequency block (ensemble) arrive together, so a real driver can
 keep that block's list current while playing.
 
+## Releasing
+
+Raise `versionCode` and `versionName` in `app/build.gradle.kts`, push to `main`,
+then run **Actions → Release → Run workflow**. It needs one repository secret,
+`SIGNING_KEY`: the signing keystore, base64-encoded. Keep a copy of it; without
+the same key a new APK cannot be installed over an old one.
+
 ## Licence
 
 MIT, see `LICENSE`. The code under `third_party/dabplay/` is © 2026 jvspier,
